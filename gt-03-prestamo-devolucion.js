@@ -291,7 +291,7 @@ function guardar(){
     var cI=ITEMS.filter(function(i){return i.tipo==="Insumo";}).length;
     var cM=ITEMS.filter(function(i){return i.tipo==="Material";}).length;
     var det=[cH?cH+" herramienta"+(cH>1?"s":""):null,cI?cI+" insumo"+(cI>1?"s":""):null,cM?cM+" material"+(cM>1?"es":""):null].filter(Boolean).join(", ");
-    document.getElementById("rp").innerHTML="<div class='msg-ok'>✅ "+(r.idPrestamo||"")+" registrado — "+hora+"<br><small>"+(TWK.nombre||TWK.codigo)+" · "+det+"</small></div>";
+    document.getElementById("rp").innerHTML="<div class='msg-ok'>✅ "+(r.folioCorto?"<b>"+r.folioCorto+"</b> · ":"")+(r.idPrestamo||"")+" registrado — "+hora+"<br><small>"+(TWK.nombre||TWK.codigo)+" · "+det+"</small></div>";
     TWK=null;ITEMS=[];
     document.getElementById("bt").value="";
     document.getElementById("tw").style.display="none";
