@@ -137,7 +137,7 @@ function kioMostrar(r) {
   if (!r.ok) {
     fondo = "#C62828"; l1 = "❌ NO SE REGISTRÓ"; l2 = ""; l3 = r.error || "Error"; sonido = "error";
   } else if (r.duplicado) {
-    fondo = "#1565C0"; l1 = "ℹ️ YA MARCÓ"; l2 = r.nombre || ""; l3 = r.aviso || ""; sonido = "aviso";
+    fondo = "#1565C0"; l1 = "ℹ️ YA MARCÓ SU ENTRADA"; l2 = r.nombre || ""; l3 = (r.entrada && r.habilitaSalida) ? "Entrada " + r.entrada + " · la salida se habilita a las " + r.habilitaSalida : (r.aviso || ""); sonido = "aviso";
   } else if (r.accion === "entrada") {
     var tarde = r.estado === "Tarde";
     fondo = tarde ? "#E69500" : "#2E7D32"; l1 = tarde ? "🟠 ENTRADA · TARDE" : "🟢 ENTRADA REGISTRADA"; l2 = r.nombre || "";

@@ -690,15 +690,50 @@ function asisPDF(titulo, cabeza, cuerpo, nombreArchivo) {
     doc.save(nombreArchivo);
   } catch (e) { asisToast("No se pudo crear el PDF: " + e.message, "err"); }
 }
+// Lista del día con los MISMOS filtros que se ven en pantalla (estado, cuadrilla y búsqueda)
+function asisListaFiltrada() {
+  var d = ASIS.dia; if (!d) return [];
+  var qh = asisTxt(ASIS.buscaHoy || "").toLowerCase();
+  return d.trabajadores.filter(function (t) {
+    if (qh && (t.nombre + " " + t.codigo + " " + (t.cargo || "") + " " + (t.cuadrillaNombre || "")).toLowerCase().indexOf(qh) < 0) return false;
+    if (ASIS.filtroCua === "__none" && t.cuadrilla) return false;
+    if (ASIS.filtroCua && ASIS.filtroCua !== "__none" && t.cuadrilla !== ASIS.filtroCua) return false;
+    if (!ASIS.filtro) return true;
+    if (ASIS.filtro === "__sinsalida") return t.sinSalida;
+    return t.estado === ASIS.filtro;
+  });
+}
 function asisPDFDia() {
   var d = ASIS.dia; if (!d) return;
-  asisPDF("Asistencia " + asisFechaLeg(d.fecha) + (d.corte ? " (corte " + d.corte.hora + ")" : ""),
-    ["Trabajador", "Código", "Estado", "Captura", "Inicio", "Salida", "Min tarde", "Extra min", "Extra aut.", "Alertas / permiso"],
-    d.trabajadores.map(function (t) { return [t.nombre, t.codigo, t.estado, (t.capEntrada || "").slice(0, 5), t.horaInicio, t.horaFin, t.minTarde || "", t.minExtra || "", t.minExtra ? t.extraAut : "", t.alertas.join(" | ") + (t.permiso ? " " + t.permiso.tipo : "")]; }),
-    "Asistencia_" + d.fecha + ".pdf");
+  var lista = asisListaFiltrada();
+  if (!lista.length) { asisToast("No hay registros con ese filtro para el PDF.", "warn"); return; }
+  var f = ASIS.filtro || "", partes = [];
+  partes.push(f === "__sinsalida" ? "Sin hora de salida" : (f || "Todos"));
+  if (ASIS.filtroCua === "__none") partes.push("Sin cuadrilla");
+  else if (ASIS.filtroCua) { var nc = ""; lista.forEach(function (t) { if (!nc && t.cuadrilla === ASIS.filtroCua) nc = t.cuadrillaNombre || t.cuadrilla; }); partes.push("Cuadrilla " + (nc || ASIS.filtroCua)); }
+  if (ASIS.buscaHoy) partes.push("Búsqueda «" + asisTxt(ASIS.buscaHoy) + "»");
+  var titulo = "Asistencia " + asisFechaLeg(d.fecha) + " · " + partes.join(" · ") + " · " + lista.length + (lista.length === 1 ? " persona" : " personas");
+  var hayCua = lista.some(function (t) { return t.cuadrilla; });
+  var obs = function (t) { return t.alertas.join(" | ") + (t.permiso ? (t.alertas.length ? " | " : "") + "Permiso: " + t.permiso.tipo : ""); };
+  var cab, filas;
+  if (f === "Falta" || f === "Sin registro") {
+    cab = ["Trabajador", "Código"].concat(hayCua ? ["Cuadrilla"] : []).concat(["Permiso / observación"]);
+    filas = lista.map(function (t) { return [t.nombre, t.codigo].concat(hayCua ? [t.cuadrillaNombre || ""] : []).concat([t.permiso ? "Permiso: " + t.permiso.tipo + (t.permiso.motivo ? " (" + t.permiso.motivo + ")" : "") : ""]); });
+  } else if (f === "Permiso") {
+    cab = ["Trabajador", "Código"].concat(hayCua ? ["Cuadrilla"] : []).concat(["Tipo de permiso", "Motivo"]);
+    filas = lista.map(function (t) { return [t.nombre, t.codigo].concat(hayCua ? [t.cuadrillaNombre || ""] : []).concat([t.permiso ? t.permiso.tipo : "", t.permiso ? (t.permiso.motivo || "") : ""]); });
+  } else {
+    var conEstado = !f || f === "__sinsalida";
+    cab = ["Trabajador", "Código"].concat(hayCua ? ["Cuadrilla"] : []).concat(conEstado ? ["Estado"] : []).concat(["Entrada", "Salida", "Sale a las", "Min tarde", "Alertas / permiso"]);
+    filas = lista.map(function (t) {
+      return [t.nombre, t.codigo].concat(hayCua ? [t.cuadrillaNombre || ""] : []).concat(conEstado ? [t.estado] : [])
+        .concat([t.horaInicio || (t.capEntrada || "").slice(0, 5), t.horaFin, t.salidaEsperada || "", t.minTarde || "", obs(t)]);
+    });
+  }
+  asisPDF(titulo, cab, filas, "Asistencia_" + d.fecha + "_" + (f === "__sinsalida" ? "SinSalida" : (f || "Todos")).replace(/\s+/g, "") + ".pdf");
 }
 function asisPDFReporte() {
   var r = ASIS.rep; if (!r) { asisToast("Primero genera el reporte.", "warn"); return; }
-  asisPDF("Reporte de asistencia " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta), ["Trabajador", "Presente", "Tarde", "Falta", "Permiso", "Min tarde", "Extra aut. (h)", "Sin salida"],
-    r.trabajadores.map(function (t) { return [t.nombre, t.presente, t.tarde, t.falta, t.permiso, t.minTarde, t.horasExtraRec, t.sinSalida]; }), "Reporte_asistencia_" + r.desde + "_" + r.hasta + ".pdf");
+  asisPDF("Reporte de asistencia " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta), ["Trabajador", "Presente", "Tarde", "Falta", "Permiso", "Min tarde", "Sin salida"],
+    r.trabajadores.map(function (t) { return [t.nombre, t.presente, t.tarde, t.falta, t.permiso, t.minTarde, t.sinSalida]; }), "Reporte_asistencia_" + r.desde + "_" + r.hasta + ".pdf");
 }
