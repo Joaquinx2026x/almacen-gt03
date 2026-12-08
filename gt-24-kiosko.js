@@ -9,6 +9,7 @@
 var KIO = { activo: false, lector: null, camaras: [], camIdx: 0, cola: [], procesando: false, ultimo: { codigo: "", ts: 0 },
   tReloj: null, tReset: null, tSalir: null, wake: null, audio: false };
 
+function kioLogo() { return window.GT_LOGO ? "<div style=\"background:#fff;border-radius:8px;padding:4px 7px;display:flex;align-items:center\"><img src=\"" + window.GT_LOGO + "\" alt=\"\" style=\"height:30px;width:auto\"></div>" : ""; }
 function kioEl(id) { return document.getElementById(id); }
 function kioH(s) { return (s === null || s === undefined ? "" : String(s)).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function kioSonar(t) { try { if (typeof asisDesbloquearAudio === "function" && !KIO.audio) { asisDesbloquearAudio(); KIO.audio = true; } if (typeof asisSonar === "function") asisSonar(t); } catch (e) {} }
@@ -38,7 +39,7 @@ function abrirKiosko() {
     + "#kioskoScreen .k-res .k3{font-size:clamp(20px,5vw,34px)}"
     + "#kioskoScreen .k-res .k4{font-size:clamp(15px,3.6vw,22px);margin-top:12px;background:rgba(0,0,0,.25);padding:8px 14px;border-radius:10px}"
     + "</style>"
-    + "<div class=\"k-top\"><div><div style=\"font-size:18px;font-weight:bold\">🕐 Control de asistencia</div><div class=\"k-fecha\" style=\"text-align:left\" id=\"kioProy\"></div></div>"
+    + "<div class=\"k-top\"><div style=\"display:flex;align-items:center;gap:10px\">" + kioLogo() + "<div><div style=\"font-size:18px;font-weight:bold\">🕐 Control de asistencia</div><div class=\"k-fecha\" style=\"text-align:left\" id=\"kioProy\"></div></div></div>"
     + "<div><div class=\"k-reloj\" id=\"kioReloj\">--:--:--</div><div class=\"k-fecha\" id=\"kioFecha\"></div></div></div>"
     + "<div class=\"k-cuerpo\"><div class=\"k-cam\"><video id=\"kioVideo\" muted playsinline></video></div>"
     + "<div class=\"k-msg\" id=\"kioMsg\">Muestra tu QR a la cámara</div><div class=\"k-sub\">o escribe tu código / DUI abajo</div>"

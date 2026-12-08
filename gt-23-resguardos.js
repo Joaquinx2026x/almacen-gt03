@@ -267,6 +267,7 @@ function rgFiltrarLista() {
 function rgActaDirecta() { var v = rgTxt(rgEl("rgFolioDirecto").value); if (!v) { rgToast("Escribe el folio (ej: A1 o 23/11 A1).", "warn"); return; } rgVerActa(v); }
 
 // ── acta imprimible ──
+function rgLogo(h) { return typeof gtLogoHtml === "function" ? gtLogoHtml(h) : ""; }
 function rgVerActa(folio) {
   gasPost("resguardoActa", { folio: folio }).then(function (a) {
     var porKit = {}, orden = [], ind = a.tipo === "Individual";
@@ -282,7 +283,7 @@ function rgVerActa(folio) {
     for (var j = Math.max(0, 10 - movs.length); j > 0; j--) mov += "<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>";
     var proy = a.proyecto || {}, estadoTxt = a.estado === "Cerrado" ? "Cerrado (todo devuelto)" : (a.parcial ? "Abierto · devolución parcial" : "Abierto");
     rgEl("rgActaOverlay").innerHTML = "<div class=\"noprint\" style=\"display:flex;gap:8px;margin-bottom:10px;position:sticky;top:0;background:#fff;padding:6px 0\"><button class=\"btn b-blue\" onclick=\"window.print()\" style=\"flex:1\">🖨 Imprimir / guardar PDF</button><button class=\"btn b-sec\" onclick=\"rgCerrarActa()\" style=\"flex:1\">✖ Cerrar</button></div>"
-      + "<div style=\"font-size:11px;color:#555\">" + rgH(proy.nombre || "") + (proy.ubicacion ? " · " + rgH(proy.ubicacion) : "") + (proy.empresa ? " · " + rgH(proy.empresa) : "") + "</div>"
+      + "<div style=\"display:flex;justify-content:space-between;align-items:center\"><div style=\"font-size:11px;color:#555\">" + rgH(proy.nombre || "") + (proy.ubicacion ? " · " + rgH(proy.ubicacion) : "") + (proy.empresa ? " · " + rgH(proy.empresa) : "") + "</div>" + rgLogo(34) + "</div>"
       + "<div style=\"display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px\"><div style=\"font-size:18px;font-weight:bold;color:#1B4332\">" + (ind ? "COMPROBANTE DE PRÉSTAMO" : "ACTA DE RESGUARDO DE HERRAMIENTAS") + "</div><div style=\"font-size:22px;font-weight:bold\">" + rgH(a.folioCorto) + "</div></div>"
       + "<table><tr><th>Folio (llave)</th><td>" + rgH(a.folio) + "</td><th>Fecha y hora de entrega</th><td>" + rgH(a.fechaSalida) + " " + rgH(a.horaSalida) + "</td></tr>"
       + "<tr><th>" + (ind ? "Trabajador" : "Líder responsable") + "</th><td>" + rgH(a.lider) + "</td><th>" + (ind ? "Código del trabajador" : "Código del líder") + "</th><td>" + rgH(a.codigoLider) + "</td></tr>"

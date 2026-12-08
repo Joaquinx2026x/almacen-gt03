@@ -173,6 +173,7 @@ function asisConstruir() {
     + "<button class=\"btn b-sec b-sm\" onclick=\"asisCargarDia(ASIS.fecha)\">🔄 Actualizar</button>"
     + (g ? "<button class=\"btn b-warn b-sm\" id=\"asisBtnCorte\" onclick=\"asisCorte()\">✂️ Cerrar asistencia (corte)</button>" : "")
     + "<button class=\"btn b-sec b-sm\" onclick=\"asisPDFDia()\">📄 PDF</button>"
+    + (typeof asisCompartir === "function" ? "<button class=\"btn b-sec b-sm\" onclick=\"asisCompartir()\">📤 Compartir con fotos</button>" : "")
     + "<button class=\"btn b-sec b-sm\" onclick=\"asisCopiarDia('corto')\">📲 WhatsApp corto</button><button class=\"btn b-sec b-sm\" onclick=\"asisCopiarDia('detallado')\">📲 WhatsApp detallado</button></div></div>"
     + "<div id=\"asisLista\"></div></div>"
 
@@ -559,7 +560,7 @@ function asisConstancia(id) {
   gasPost("permisoObtener", { idPermiso: id }).then(function (r) {
     var p = r.permiso, pr = r.proyecto || {}, a = r.asistencia;
     var fechas = asisFechaLeg(p.desde) + (p.hasta !== p.desde ? " al " + asisFechaLeg(p.hasta) : "");
-    asisDocAbrir("<div style=\"font-size:11px;color:#555\">" + asisH(pr.nombre || "") + (pr.ubicacion ? " · " + asisH(pr.ubicacion) : "") + (pr.empresa ? " · " + asisH(pr.empresa) : "") + "</div>"
+    asisDocAbrir("<div style=\"display:flex;justify-content:space-between;align-items:center\"><div style=\"font-size:11px;color:#555\">" + asisH(pr.nombre || "") + (pr.ubicacion ? " · " + asisH(pr.ubicacion) : "") + (pr.empresa ? " · " + asisH(pr.empresa) : "") + "</div>" + asisLogo(34) + "</div>"
       + "<div style=\"display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px\"><div style=\"font-size:18px;font-weight:bold;color:#1B4332\">CONSTANCIA DE " + (p.parcial ? (p.tipo === "Salida anticipada" ? "SALIDA ANTICIPADA" : "ENTRADA TARDÍA") : "PERMISO") + "</div><div style=\"font-size:13px;font-weight:bold\">" + asisH(p.id) + "</div></div>"
       + "<table><tr><th style=\"width:30%\">Trabajador</th><td>" + asisH(r.trabajador.nombre) + "</td></tr><tr><th>Código</th><td>" + asisH(r.trabajador.codigo) + "</td></tr><tr><th>Cargo</th><td>" + asisH(r.trabajador.cargo || "—") + "</td></tr>"
       + "<tr><th>Tipo</th><td>" + asisH(p.tipo) + "</td></tr><tr><th>Fecha(s)</th><td>" + fechas + "</td></tr>"
@@ -581,7 +582,7 @@ function asisFicha(codigo, desde, hasta) {
     var filas = r.dias.map(function (x) { return "<tr><td>" + asisFechaLeg(x.fecha) + "</td><td>" + asisH(x.estado) + "</td><td>" + asisH((x.capEntrada || "").slice(0, 5)) + "</td><td>" + asisH(x.horaInicio) + "</td><td>" + asisH(x.horaFin) + "</td><td>" + (x.minTarde || "") + "</td><td>" + (x.horasExtraRec || "") + "</td><td>" + asisH(x.alertas.join(" | ")) + "</td></tr>"; }).join("") || "<tr><td colspan=\"8\">Sin registros en este rango</td></tr>";
     var perms = r.permisos.map(function (x) { return "<tr><td>" + asisFechaLeg(x.desde) + (x.hasta !== x.desde ? " al " + asisFechaLeg(x.hasta) : "") + "</td><td>" + asisH(x.tipo) + (x.horaSalida ? " " + asisH(x.horaSalida) : "") + (x.horaLlegada ? " " + asisH(x.horaLlegada) : "") + "</td><td>" + asisH(x.motivo) + "</td><td>" + asisH(x.goce) + "</td><td>" + asisH(x.estado) + "</td></tr>"; }).join("") || "<tr><td colspan=\"5\">Sin permisos en este rango</td></tr>";
     asisDocAbrir("<div class=\"noprint\" style=\"display:flex;gap:6px;margin-bottom:8px\"><input type=\"date\" id=\"asisFi_d\" value=\"" + r.desde + "\" style=\"margin:0\"><input type=\"date\" id=\"asisFi_h\" value=\"" + r.hasta + "\" style=\"margin:0\"><button class=\"btn b-sec b-sm\" style=\"width:auto\" onclick=\"asisFicha('" + asisH(esc(t.codigo)) + "',asisEl('asisFi_d').value,asisEl('asisFi_h').value)\">Actualizar</button></div>"
-      + "<div style=\"font-size:18px;font-weight:bold;color:#1B4332\">HISTORIAL DE ASISTENCIA</div><div style=\"margin:4px 0 8px\"><b>" + asisH(t.nombre) + "</b> · " + asisH(t.codigo) + " · " + asisH(t.cargo || "") + " · " + asisH(t.estado) + "<br>Del " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta) + "</div>"
+      + "<div style=\"display:flex;justify-content:space-between;align-items:center\"><div style=\"font-size:18px;font-weight:bold;color:#1B4332\">HISTORIAL DE ASISTENCIA</div>" + asisLogo(34) + "</div><div style=\"margin:4px 0 8px\"><b>" + asisH(t.nombre) + "</b> · " + asisH(t.codigo) + " · " + asisH(t.cargo || "") + " · " + asisH(t.estado) + "<br>Del " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta) + "</div>"
       + cuaTxt + "<table><tr><th>Presente</th><th>Tarde</th><th>Falta</th><th>Permiso</th><th>Min. tarde</th><th>Horas extra aut.</th><th>Sin salida</th></tr><tr><td>" + rs.presente + "</td><td>" + rs.tarde + "</td><td>" + rs.falta + "</td><td>" + rs.permiso + "</td><td>" + rs.minTarde + "</td><td>" + rs.horasExtraRec + "</td><td>" + rs.sinSalida + "</td></tr></table>"
       + "<div style=\"font-weight:bold;margin:4px 0\">Detalle por día</div><table><tr><th>Fecha</th><th>Estado</th><th>Captura</th><th>Inicio</th><th>Fin</th><th>Min. tarde</th><th>Extra aut. (h)</th><th>Alertas</th></tr>" + filas + "</table>"
       + "<div style=\"font-weight:bold;margin:4px 0\">Permisos del período</div><table><tr><th>Fecha(s)</th><th>Tipo</th><th>Motivo</th><th>Goce</th><th>Estado</th></tr>" + perms + "</table>"
@@ -681,10 +682,12 @@ function asisCopiarReporte() {
   l.push("", "Totales: presentes " + r.total.presente + " · tarde " + r.total.tarde + " · faltas " + r.total.falta + " · permisos " + r.total.permiso);
   asisCopiar(l.join("\n"));
 }
+function asisLogo(h) { return typeof gtLogoHtml === "function" ? gtLogoHtml(h) : ""; }
 function asisPDF(titulo, cabeza, cuerpo, nombreArchivo) {
   try {
     var J = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF; var doc = new J({ orientation: "landscape" });
     doc.setFontSize(14); doc.text(titulo, 14, 14);
+    try { if (window.GT_LOGO) { var pw = doc.internal.pageSize.getWidth(), lw = 15; doc.addImage(window.GT_LOGO, "PNG", pw - 14 - lw, 5, lw, lw * (window.GT_LOGO_RATIO || 0.75)); } } catch (e) { }
     doc.setFontSize(9); doc.text((typeof CONFIG !== "undefined" ? (CONFIG.nombreProyecto || "") : "") + " · generado " + new Date().toLocaleString(), 14, 20);
     doc.autoTable({ head: [cabeza], body: cuerpo, startY: 25, styles: { fontSize: 8 }, headStyles: { fillColor: [27, 67, 50] } });
     doc.save(nombreArchivo);
