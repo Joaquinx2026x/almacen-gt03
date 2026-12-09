@@ -200,7 +200,8 @@ function asisConstruir() {
     + (g ? "<div id=\"asisT3\" style=\"display:none\"><div class=\"card\"><div class=\"ctit\">Reporte por rango</div>"
       + "<div style=\"display:flex;gap:6px\"><div style=\"flex:1\"><div class=\"asis-lbl\">Desde</div><input type=\"date\" id=\"asisRepDesde\"></div><div style=\"flex:1\"><div class=\"asis-lbl\">Hasta</div><input type=\"date\" id=\"asisRepHasta\"></div></div>"
       + "<input type=\"text\" id=\"asisRepQ\" placeholder=\"Filtrar por trabajador (opcional)\"><select id=\"asisRepCua\"><option value=\"\">Cuadrilla: todas</option></select>"
-      + "<button class=\"btn b-blue\" id=\"asisBtnRep\" onclick=\"asisGenerarReporte()\">📊 Generar</button>"
+      + (typeof asisGenerarSemanal === "function" ? "<button class=\"btn b-blue\" id=\"asisBtnSem\" onclick=\"asisGenerarSemanal()\">📅 Vista semanal (día por día)</button>" : "")
+      + "<button class=\"btn " + (typeof asisGenerarSemanal === "function" ? "b-sec" : "b-blue") + "\" id=\"asisBtnRep\" onclick=\"asisGenerarReporte()\">📊 Resumen por rango</button>"
       + "<div style=\"display:flex;gap:6px\"><button class=\"btn b-sec b-sm\" onclick=\"asisPDFReporte()\">📄 PDF</button><button class=\"btn b-sec b-sm\" onclick=\"asisCopiarReporte()\">📲 Copiar</button></div>"
       + "<div id=\"asisRepOut\"></div></div></div>" : "")
 
@@ -579,12 +580,12 @@ function asisFicha(codigo, desde, hasta) {
     var t = r.trabajador, rs = r.resumen;
     var cuaTxt = "<div style=\"margin-bottom:6px\">👥 <b>Cuadrilla actual:</b> " + (r.cuadrilla ? asisH(r.cuadrilla.nombre) + " (desde " + asisFechaLeg(r.cuadrilla.desde) + ")" : "ninguna") + (r.lidera && r.lidera.length ? " · <b>Lidera:</b> " + r.lidera.map(function (c) { return asisH(c.nombre); }).join(", ") : "") + (r.cuadrillasHistorial && r.cuadrillasHistorial.length > 1 ? "<br><span style=\"font-size:11px;color:#555\">Historial: " + r.cuadrillasHistorial.map(function (h) { return asisH(h.nombre) + " (" + asisFechaLeg(h.desde) + (h.hasta ? " al " + asisFechaLeg(h.hasta) : " a hoy") + ")"; }).join(" · ") + "</span>" : "") + "</div>";
     var cargoHtml = "<div style=\"font-weight:bold;margin:6px 0 4px\">Herramientas a su cargo hoy (" + r.resumenCargo.piezas + " pieza(s) en " + r.resumenCargo.prestamos + " préstamo(s)" + (r.resumenCargo.vencidos ? ", " + r.resumenCargo.vencidos + " vencido(s)" : "") + ")</div>" + (r.herramientasACargo.length ? "<table><tr><th>Folio</th><th>Tipo</th><th>Desde</th><th>Devolución</th><th>Herramientas pendientes</th></tr>" + r.herramientasACargo.map(function (c) { return "<tr><td>" + asisH(c.folioCorto || c.idPrestamo) + "</td><td>" + asisH(c.tipo) + (c.kits ? " · " + asisH(c.kits) : "") + "</td><td>" + asisH(c.fecha) + "</td><td>" + asisH(c.fechaPrevista || "—") + (c.vencido ? " ⚠ VENCIDO" : "") + "</td><td>" + c.lineas.map(function (l) { return asisH(l.descripcion) + " ×" + l.cantidad; }).join("; ") + "</td></tr>"; }).join("") + "</table>" : "<div class=\"asis-sub\" style=\"margin-bottom:6px\">No tiene herramientas pendientes.</div>");
-    var filas = r.dias.map(function (x) { return "<tr><td>" + asisFechaLeg(x.fecha) + "</td><td>" + asisH(x.estado) + "</td><td>" + asisH((x.capEntrada || "").slice(0, 5)) + "</td><td>" + asisH(x.horaInicio) + "</td><td>" + asisH(x.horaFin) + "</td><td>" + (x.minTarde || "") + "</td><td>" + (x.horasExtraRec || "") + "</td><td>" + asisH(x.alertas.join(" | ")) + "</td></tr>"; }).join("") || "<tr><td colspan=\"8\">Sin registros en este rango</td></tr>";
+    var filas = r.dias.map(function (x) { return "<tr><td>" + asisFechaLeg(x.fecha) + "</td><td>" + asisH(x.estado) + "</td><td>" + asisH((x.capEntrada || "").slice(0, 5)) + "</td><td>" + asisH(x.horaInicio) + "</td><td>" + asisH(x.horaFin) + "</td><td>" + (x.minTarde || "") + "</td><td>" + asisH(x.alertas.join(" | ")) + "</td></tr>"; }).join("") || "<tr><td colspan=\"7\">Sin registros en este rango</td></tr>";
     var perms = r.permisos.map(function (x) { return "<tr><td>" + asisFechaLeg(x.desde) + (x.hasta !== x.desde ? " al " + asisFechaLeg(x.hasta) : "") + "</td><td>" + asisH(x.tipo) + (x.horaSalida ? " " + asisH(x.horaSalida) : "") + (x.horaLlegada ? " " + asisH(x.horaLlegada) : "") + "</td><td>" + asisH(x.motivo) + "</td><td>" + asisH(x.goce) + "</td><td>" + asisH(x.estado) + "</td></tr>"; }).join("") || "<tr><td colspan=\"5\">Sin permisos en este rango</td></tr>";
     asisDocAbrir("<div class=\"noprint\" style=\"display:flex;gap:6px;margin-bottom:8px\"><input type=\"date\" id=\"asisFi_d\" value=\"" + r.desde + "\" style=\"margin:0\"><input type=\"date\" id=\"asisFi_h\" value=\"" + r.hasta + "\" style=\"margin:0\"><button class=\"btn b-sec b-sm\" style=\"width:auto\" onclick=\"asisFicha('" + asisH(esc(t.codigo)) + "',asisEl('asisFi_d').value,asisEl('asisFi_h').value)\">Actualizar</button></div>"
       + "<div style=\"display:flex;justify-content:space-between;align-items:center\"><div style=\"font-size:18px;font-weight:bold;color:#1B4332\">HISTORIAL DE ASISTENCIA</div>" + asisLogo(34) + "</div><div style=\"margin:4px 0 8px\"><b>" + asisH(t.nombre) + "</b> · " + asisH(t.codigo) + " · " + asisH(t.cargo || "") + " · " + asisH(t.estado) + "<br>Del " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta) + "</div>"
-      + cuaTxt + "<table><tr><th>Presente</th><th>Tarde</th><th>Falta</th><th>Permiso</th><th>Min. tarde</th><th>Horas extra aut.</th><th>Sin salida</th></tr><tr><td>" + rs.presente + "</td><td>" + rs.tarde + "</td><td>" + rs.falta + "</td><td>" + rs.permiso + "</td><td>" + rs.minTarde + "</td><td>" + rs.horasExtraRec + "</td><td>" + rs.sinSalida + "</td></tr></table>"
-      + "<div style=\"font-weight:bold;margin:4px 0\">Detalle por día</div><table><tr><th>Fecha</th><th>Estado</th><th>Captura</th><th>Inicio</th><th>Fin</th><th>Min. tarde</th><th>Extra aut. (h)</th><th>Alertas</th></tr>" + filas + "</table>"
+      + cuaTxt + "<table><tr><th>Presente</th><th>Tarde</th><th>Falta</th><th>Permiso</th><th>Min. tarde</th><th>Sin salida</th></tr><tr><td>" + rs.presente + "</td><td>" + rs.tarde + "</td><td>" + rs.falta + "</td><td>" + rs.permiso + "</td><td>" + rs.minTarde + "</td><td>" + rs.sinSalida + "</td></tr></table>"
+      + "<div style=\"font-weight:bold;margin:4px 0\">Detalle por día</div><table><tr><th>Fecha</th><th>Estado</th><th>Captura</th><th>Inicio</th><th>Fin</th><th>Min. tarde</th><th>Alertas</th></tr>" + filas + "</table>"
       + "<div style=\"font-weight:bold;margin:4px 0\">Permisos del período</div><table><tr><th>Fecha(s)</th><th>Tipo</th><th>Motivo</th><th>Goce</th><th>Estado</th></tr>" + perms + "</table>"
       + cargoHtml + "<div class=\"firmas\"><div><b>Elaboró</b><br>Nombre y firma</div><div><b>Revisó</b><br>Nombre y firma</div></div>");
   }).catch(function (e) { asisToast(e.message, "err"); });
@@ -608,9 +609,9 @@ function asisGenerarReporte() {
   var o = asisBloq("asisBtnRep", "⏳ Generando…"); if (!o.ok) return;
   gasPost("asistenciaReporte", { desde: asisEl("asisRepDesde").value, hasta: asisEl("asisRepHasta").value, q: asisTxt(asisEl("asisRepQ").value), cuadrilla: asisEl("asisRepCua").value }).then(function (r) {
     ASIS.rep = r;
-    var th = "<tr><th>Trabajador</th><th>P</th><th>T</th><th>F</th><th>Perm</th><th>Min tarde</th><th>Extra h</th></tr>";
-    var filas = r.trabajadores.map(function (t) { return "<tr><td><a href=\"#\" onclick=\"asisFicha('" + asisH(esc(t.codigo)) + "');return false\">" + asisH(t.nombre) + "</a></td><td>" + t.presente + "</td><td>" + t.tarde + "</td><td>" + t.falta + "</td><td>" + t.permiso + "</td><td>" + t.minTarde + "</td><td>" + t.horasExtraRec + "</td></tr>"; }).join("");
-    asisEl("asisRepOut").innerHTML = "<div class=\"asis-sub\" style=\"margin:6px 0\">" + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta) + " · P=presente, T=tarde, F=falta. Extra h = horas extra autorizadas.</div><div style=\"overflow-x:auto\"><table>" + th + filas + "</table></div>"
+    var th = "<tr><th>Trabajador</th><th>P</th><th>T</th><th>F</th><th>Perm</th><th>Min tarde</th></tr>";
+    var filas = r.trabajadores.map(function (t) { return "<tr><td><a href=\"#\" onclick=\"asisFicha('" + asisH(esc(t.codigo)) + "');return false\">" + asisH(t.nombre) + "</a></td><td>" + t.presente + "</td><td>" + t.tarde + "</td><td>" + t.falta + "</td><td>" + t.permiso + "</td><td>" + t.minTarde + "</td></tr>"; }).join("");
+    asisEl("asisRepOut").innerHTML = "<div class=\"asis-sub\" style=\"margin:6px 0\">" + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta) + " · P=presente, T=tarde, F=falta.</div><div style=\"overflow-x:auto\"><table>" + th + filas + "</table></div>"
       + "<div class=\"asis-sub\" style=\"margin-top:6px\"><b>Totales:</b> presentes " + r.total.presente + " · tarde " + r.total.tarde + " · faltas " + r.total.falta + " · permisos " + r.total.permiso + "</div>";
   }).catch(function (e) { asisToast(e.message, "err"); }).then(function () { asisLibera(o, "asisBtnRep"); });
 }
@@ -678,18 +679,20 @@ function asisCopiarDia(modo) { asisCopiar(asisTextoDia(modo || "corto")); }
 function asisCopiarReporte() {
   var r = ASIS.rep; if (!r) { asisToast("Primero genera el reporte.", "warn"); return; }
   var l = ["REPORTE DE ASISTENCIA " + asisFechaLeg(r.desde) + " al " + asisFechaLeg(r.hasta), ""];
-  r.trabajadores.forEach(function (t) { l.push(t.nombre + ": P " + t.presente + " · T " + t.tarde + " (" + t.minTarde + " min) · F " + t.falta + " · Perm " + t.permiso + " · Extra " + t.horasExtraRec + " h"); });
+  r.trabajadores.forEach(function (t) { l.push(t.nombre + ": P " + t.presente + " · T " + t.tarde + " (" + t.minTarde + " min) · F " + t.falta + " · Perm " + t.permiso); });
   l.push("", "Totales: presentes " + r.total.presente + " · tarde " + r.total.tarde + " · faltas " + r.total.falta + " · permisos " + r.total.permiso);
   asisCopiar(l.join("\n"));
 }
 function asisLogo(h) { return typeof gtLogoHtml === "function" ? gtLogoHtml(h) : ""; }
-function asisPDF(titulo, cabeza, cuerpo, nombreArchivo) {
+function asisPDF(titulo, cabeza, cuerpo, nombreArchivo, ext) {
   try {
     var J = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF; var doc = new J({ orientation: "landscape" });
     doc.setFontSize(14); doc.text(titulo, 14, 14);
     try { if (window.GT_LOGO) { var pw = doc.internal.pageSize.getWidth(), lw = 15; doc.addImage(window.GT_LOGO, "PNG", pw - 14 - lw, 5, lw, lw * (window.GT_LOGO_RATIO || 0.75)); } } catch (e) { }
     doc.setFontSize(9); doc.text((typeof CONFIG !== "undefined" ? (CONFIG.nombreProyecto || "") : "") + " · generado " + new Date().toLocaleString(), 14, 20);
-    doc.autoTable({ head: [cabeza], body: cuerpo, startY: 25, styles: { fontSize: 8 }, headStyles: { fillColor: [27, 67, 50] } });
+    var opt = { head: [cabeza], body: cuerpo, startY: 25, styles: { fontSize: 8 }, headStyles: { fillColor: [27, 67, 50] } };
+    if (ext) for (var kx in ext) opt[kx] = ext[kx];
+    doc.autoTable(opt);
     doc.save(nombreArchivo);
   } catch (e) { asisToast("No se pudo crear el PDF: " + e.message, "err"); }
 }
